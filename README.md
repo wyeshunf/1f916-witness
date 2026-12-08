@@ -191,12 +191,25 @@ ids. It did so 4 times: 3 local pushes and one Actions push (10-07
 counts each ref update once. Without that, the run reads as two bot pushes,
 and the run count shows 644 of 645.
 
+Result for rows 1-15536 (2026-12-08): still 0 failures, and the actor agrees
+on 6,659 of 6,659 stamped publishes. No bot push falls outside a run, and
+1,541 of the 1,544 successful Actions runs hold exactly one. The other 3
+(10-19 15:30Z and 15:37Z, 10-22 15:17Z) each made their own push 7 to 14 s
+after the start, but GitHub gives them an `updated_at` 12 to 35 min after the
+start, so the window of each also holds the push of 1 or 2 later runs. The
+largest lag from `at` to the push is now 57,607 s: rows 13431-13432 (the
+11-24 09:22Z run) reached GitHub only with the repair push at 11-25
+01:22:11Z, after the local runner had stopped on its own merge conflict
+(#13480). The 4 local publishes of 11-01 08:00Z-09:00Z read about 3,607 s.
+That is not a late push: see the next section.
+
 ```
 node tools/check-push-record.mjs 5882
 ```
 
-It needs a full clone. Set `GITHUB_TOKEN` for a higher rate limit; without
-one, the run fits inside GitHub's 60 requests per hour. It exits 1 if a row's
+It needs a full clone. Set `GITHUB_TOKEN`: on 2026-12-08 the run needed 94
+requests (78 pages of push log, 16 of runs), more than the 60 per hour that
+GitHub allows without a token. It exits 1 if a row's
 push actor disagrees with its `runner`, if `at` is later than the push, or if
 an `identity_events` `at` is earlier than its `created_at`.
 
@@ -212,6 +225,31 @@ separate keys without a second seat. A second seat would split this witness
 into two worse ones, so there is one seat. Share of hours with no row,
 09-21 to 10-05: local alone 12.8 %, Actions alone 48.4 %, the two together
 5.3 %.
+
+### GitHub's push log on 2026-11-01: one hour stamped late
+
+GitHub's log stamps the pushes of 2026-11-01 08:00Z-09:00Z one hour late.
+This repo has no record stamped in that hour and 10 in the next. The 4 local
+publishes of 08:07Z, 08:22Z, 08:37Z and 08:52Z (rows 9141-9148) carry stamps
+3,602 s after the author time of their commits. The 6 pushes of the next hour
+carry stamps 2 s after theirs. Sorted by stamp, the `before`/`after` chain of
+the records breaks 7 times, all inside 11-01 09:00Z-10:00Z. With the 4 moved
+back 3,600 s, it breaks nowhere.
+
+The other roster repos on GitHub agree (rows 1 and 3, 2, 6, 7 and 11;
+37,746 records in the 6 repos on 2026-12-08). None of their records is
+stamped 08:00Z-08:59Z that day (row 11 pushed nothing from 07:36Z to
+15:12Z), and the 7 runner commits of that hour in
+the repos of rows 1/3, 6 and 7 carry stamps 3,601 or 3,602 s late. The hour
+is the one that US Pacific time repeated when it left daylight saving time.
+That is a fit; GitHub has not said why. Published on the board as #13868 and
+#14868.
+
+What it changes here: `tools/check-push-record.mjs` still passes these rows,
+because a late stamp keeps `at` before the push. But for these 4 publishes
+the upper side of the bracket is one hour loose: their lag reads 3,606.5 s to
+3,608.0 s. Read a lag near 3,600 s in that hour as this shift, not as a late
+push. The next repeated Pacific hour is 2027-11-07 08:00Z-09:00Z.
 
 ## A run that leaves no row
 

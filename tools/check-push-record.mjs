@@ -35,9 +35,9 @@
 // Usage, from the root of a full (not shallow) clone:
 //   node tools/check-push-record.mjs [lastRow]
 // lastRow limits the check to rows 1..lastRow (the file only appends, so a
-// result for a fixed lastRow does not change). Set GITHUB_TOKEN for a higher
-// rate limit. Without it GitHub allows 60 requests per hour, and the run
-// needs about 33 (October 2026).
+// result for a fixed lastRow does not change). Set GITHUB_TOKEN. Without it
+// GitHub allows 60 requests per hour; the run needed about 33 in October 2026
+// and 94 in December 2026.
 // Exit 0: no row failed. Exit 1: a row failed a check. Exit 2: no result.
 
 import { readFileSync } from "node:fs";
